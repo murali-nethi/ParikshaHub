@@ -1,0 +1,6 @@
+{
+  "name": "@parikshahub/eligibility-service", "private": true, "version": "0.1.0", "type": "module",
+  "scripts": { "dev": "tsx watch src/index.ts", "build": "tsc -p tsconfig.json", "typecheck": "tsc -p tsconfig.json --noEmit", "db:migrate": "prisma migrate deploy", "test": "tsx --test tests/*.test.ts" },
+  "dependencies": { "@parikshahub/events": "0.1.0", "dotenv": "^18.0.10", "express": "latest", "pg": "^8.23.1" },
+  "devDependencies": { "@types/express": "latest", "@types/pg": "^8.23.1", "@types/node": "latest", "prisma": "^7.10.1", "tsx": "latest", "typescript": "latest" }
+}

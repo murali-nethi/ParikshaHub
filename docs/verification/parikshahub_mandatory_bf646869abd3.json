@@ -1,0 +1,40 @@
+{
+  "startedAt": "2026-12-06T13:31:25.673Z",
+  "namespace": "parikshahub_mandatory_bf646869abd3",
+  "scenarios": [
+    {
+      "scenario": 1,
+      "status": "passed",
+      "elapsedMs": 12147
+    },
+    {
+      "scenario": 2,
+      "status": "passed",
+      "elapsedMs": 317541,
+      "persistedApplicants": 900000
+    },
+    {
+      "scenario": 4,
+      "status": "passed",
+      "elapsedMs": 52016
+    },
+    {
+      "scenario": 7,
+      "status": "passed",
+      "elapsedMs": 12267
+    },
+    {
+      "scenario": 10,
+      "status": "passed",
+      "elapsedMs": 18261
+    }
+  ],
+  "scope": "isolated HTTP/database/broker/object-store fixtures: 900000 persisted applicants allocated twice, separate 900000-applicant algorithm benchmark, 104 PDFs with OS worker kill including upload-before-commit recovery, interrupted uploads, four-sheet distinct-paper scoring",
+  "completedAt": "2026-12-06T13:38:24.165Z",
+  "supplementalChecks": {
+    "build": "passed",
+    "typecheck": "passed",
+    "allocationProperties": "passed (32 seeded layouts and invalid inventory rejection)",
+    "localReadiness": "HTTP 200 on 4101, 4102, 4103"
+  }
+}

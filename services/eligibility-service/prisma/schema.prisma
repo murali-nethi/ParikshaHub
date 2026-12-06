@@ -1,0 +1,34 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model Eligibility {
+  applicationId String @id @db.Uuid
+  snapshot Json?
+  paymentId String? @unique @db.Uuid
+  amountPaise Int?
+  policyVersion String @default("paid-fee-v1") @db.VarChar(40)
+  eligibleAt DateTime?
+  createdAt DateTime @default(now())
+}
+
+model EventInbox {
+  eventId String @id @db.Uuid
+  payloadHash String @db.Char(64)
+  eventType String @db.VarChar(100)
+  correlationId String @db.Uuid
+  processedAt DateTime @default(now())
+  @@index([correlationId])
+}
+
+model OutboxEvent {
+  id String @id @default(uuid()) @db.Uuid
+  aggregateType String @db.VarChar(50)
+  aggregateId String @db.VarChar(100)
+  eventType String @db.VarChar(100)
+  payload Json
+  createdAt DateTime @default(now())
+  publishedAt DateTime?
+  @@unique([aggregateId, eventType])
+  @@index([publishedAt, createdAt])
+}

@@ -1,0 +1,247 @@
+services:
+  init:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: sh -c "npm --workspace @parikshahub/candidate-service run db:migrate:deploy && npm --workspace @parikshahub/exam-service run db:migrate:deploy && npm --workspace @parikshahub/eligibility-service run db:migrate && npm run setup:events && npm --workspace @parikshahub/candidate-service run db:seed && npm --workspace @parikshahub/exam-service run db:seed"
+    environment:
+      DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub?schema=public
+      EXAM_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_exam?schema=public
+      ELIGIBILITY_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_eligibility?schema=public
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    restart: "no"
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: pariksha
+      POSTGRES_PASSWORD: pariksha
+      POSTGRES_DB: parikshahub
+    ports: ["5432:5432"]
+    volumes:
+      - "postgres-data:/var/lib/postgresql/data"
+      - "./infra/postgres/init:/docker-entrypoint-initdb.d:ro"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pariksha -d parikshahub"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    environment:
+      RABBITMQ_DEFAULT_USER: pariksha
+      RABBITMQ_DEFAULT_PASS: pariksha
+    ports: ["5672:5672", "15672:15672"]
+    volumes: ["rabbitmq-data:/var/lib/rabbitmq"]
+    healthcheck:
+      test: ["CMD-SHELL", "rabbitmq-diagnostics -q ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  minio:
+    image: parikshahub/minio:dev
+    build:
+      context: ./infra/minio
+      dockerfile: Dockerfile
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: pariksha
+      MINIO_ROOT_PASSWORD: pariksha-local-only
+    ports: ["9000:9000", "9001:9001"]
+    volumes: ["minio-data:/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:9000/minio/health/live"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  candidate:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:candidate
+    environment:
+      PORT: 4101
+      DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub?schema=public
+      EXAM_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_exam?schema=public
+      ELIGIBILITY_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_eligibility?schema=public
+      REDIS_URL: redis://redis:6379
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: pariksha
+      MINIO_SECRET_KEY: pariksha-local-only
+      MINIO_BUCKET: parikshahub
+      JWT_SECRET: parikshahub-container-development-jwt-secret
+      GATEWAY_WEBHOOK_SECRET: parikshahub-container-development-webhook-secret
+      EXAM_OPERATOR_KEY: parikshahub-container-development-operator-secret
+      ALLOW_LEGACY_OPERATOR_KEY: "true"
+      STAFF_ADMIN_PASSWORD: Admin@2026
+      STAFF_FINANCE_PASSWORD: Finance@2026
+      STAFF_CENTRE_PASSWORD: Centre@2026
+      STAFF_SCANNING_PASSWORD: Scanning@2026
+      STAFF_REVIEW_PASSWORD: Review@2026
+      STAFF_SUBJECT_PASSWORD: Subject@2026
+      STAFF_DEPARTMENT_PASSWORD: Department@2026
+      ADMIT_CARD_QR_SECRET: parikshahub-container-development-qr-secret
+      EXAM_SERVICE_URL: http://exam:4102
+      ELIGIBILITY_SERVICE_URL: http://eligibility:4103
+      WEB_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+    ports: ["4101:4101"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4101/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  eligibility:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:eligibility
+    environment:
+      PORT: 4103
+      ELIGIBILITY_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_eligibility?schema=public
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+      EXAM_OPERATOR_KEY: parikshahub-container-development-operator-secret
+    ports: ["4103:4103"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4103/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      init:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  exam:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:exam
+    environment:
+      PORT: 4102
+      EXAM_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_exam?schema=public
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+      CANDIDATE_SERVICE_URL: http://candidate:4101
+      EXAM_OPERATOR_KEY: parikshahub-container-development-operator-secret
+      JWT_SECRET: parikshahub-container-development-jwt-secret
+      ALLOW_LEGACY_OPERATOR_KEY: "true"
+      ADMIT_CARD_QR_SECRET: parikshahub-container-development-qr-secret
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: pariksha
+      MINIO_SECRET_KEY: pariksha-local-only
+      MINIO_BUCKET: parikshahub
+    ports: ["4102:4102"]
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:4102/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      init:
+        condition: service_completed_successfully
+      minio:
+        condition: service_healthy
+    restart: unless-stopped
+
+  documents:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:documents
+    environment:
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+      EXAM_SERVICE_URL: http://exam:4102
+      EXAM_OPERATOR_KEY: parikshahub-container-development-operator-secret
+      ADMIT_CARD_QR_SECRET: parikshahub-container-development-qr-secret
+      MINIO_ENDPOINT: minio
+      MINIO_PORT: 9000
+      MINIO_ACCESS_KEY: pariksha
+      MINIO_SECRET_KEY: pariksha-local-only
+      MINIO_BUCKET: parikshahub
+    depends_on:
+      exam:
+        condition: service_healthy
+    restart: unless-stopped
+
+  scoring:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:scoring
+    environment:
+      EXAM_DATABASE_URL: postgresql://pariksha:pariksha@postgres:5432/parikshahub_exam?schema=public
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+    depends_on:
+      exam:
+        condition: service_healthy
+    restart: unless-stopped
+
+  notifications:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    command: npm run dev:notifications
+    environment:
+      RABBITMQ_URL: amqp://pariksha:pariksha@rabbitmq:5672
+      EXAM_SERVICE_URL: http://exam:4102
+      CANDIDATE_SERVICE_URL: http://candidate:4101
+      EXAM_OPERATOR_KEY: parikshahub-container-development-operator-secret
+    depends_on:
+      candidate:
+        condition: service_healthy
+      exam:
+        condition: service_healthy
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: web
+    ports: ["5173:80"]
+    depends_on:
+      candidate:
+        condition: service_healthy
+      exam:
+        condition: service_healthy
+    restart: unless-stopped
+volumes:
+  postgres-data:
+  minio-data:
+  rabbitmq-data:
+
+
+
+
+
+

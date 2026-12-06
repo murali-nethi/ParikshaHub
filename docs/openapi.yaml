@@ -1,0 +1,5980 @@
+openapi: 3.1.0
+info:
+  title: ParikshaHub local API
+  version: 1.0.0
+  description: Implemented candidate, operator, worker and simulator interfaces. Deployment is excluded. Each
+    operation specifies its owning server. Candidate bearer tokens and staff operator keys are separate.
+    Department callbacks use the operator header, not cryptographic payload signatures. JSON records may
+    contain additional fields; decimal database values are serialized as strings. Cross-field business
+    validation is enforced by handlers, beyond the structural schemas below.
+servers:
+  - url: http://localhost:4101
+    description: Candidate service
+tags:
+  - name: candidate-service
+  - name: exam-service
+  - name: eligibility-service
+  - name: api-gateway
+paths:
+  /health:
+    get:
+      tags:
+        - candidate-service
+        - exam-service
+        - eligibility-service
+        - api-gateway
+      operationId: candidate_service_get_health
+      summary: GET /health
+      description: Implemented by services/candidate-service/src/app.ts. Also implemented by
+        services/exam-service/src/app.ts. Also implemented by services/eligibility-service/src/index.ts. Also
+        implemented by services/api-gateway/src/index.ts.
+      servers:
+        - url: http://localhost:4101
+        - url: http://localhost:4102
+        - url: http://localhost:4103
+        - url: http://localhost:4000
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /auth/register:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_auth_register
+      summary: POST /auth/register
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security: []
+      parameters: []
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidate:
+                    $ref: "#/components/schemas/Candidate"
+                  token: &a1
+                    type: string
+                required:
+                  - candidate
+                  - token
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 2
+                  maxLength: 120
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                password:
+                  type: string
+                  minLength: 10
+                  maxLength: 128
+                dateOfBirth:
+                  type: string
+                  format: date
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                phone:
+                  type: string
+                  pattern: ^\+?[1-9]\d{7,14}$
+              required:
+                - name
+                - email
+                - password
+                - dateOfBirth
+  /auth/login:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_auth_login
+      summary: POST /auth/login
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidate:
+                    $ref: "#/components/schemas/Candidate"
+                  token: *a1
+                required:
+                  - candidate
+                  - token
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  maxLength: 254
+                  format: email
+                  pattern: ^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 128
+              required:
+                - email
+                - password
+  /profile/photo:
+    put:
+      tags:
+        - candidate-service
+      operationId: candidate_service_put_profile_photo
+      summary: PUT /profile/photo
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        description: JPEG or PNG bytes, maximum 5 MiB.
+        content:
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+  /auth/me:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_auth_me
+      summary: GET /auth/me
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  candidate:
+                    $ref: "#/components/schemas/Candidate"
+                required:
+                  - candidate
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /profile/contact:
+    put:
+      tags:
+        - candidate-service
+      operationId: candidate_service_put_profile_contact
+      summary: PUT /profile/contact
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                phone:
+                  anyOf:
+                    - type: string
+                      pattern: ^\+?[1-9]\d{7,14}$
+                    - type: "null"
+              required:
+                - phone
+  /districts:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_districts
+      summary: GET /districts
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  districts:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id: *a1
+                        name: *a1
+                      required:
+                        - id
+                        - name
+                      additionalProperties: true
+                required:
+                  - districts
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /applications:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_applications
+      summary: POST /applications
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "201":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  application:
+                    $ref: "#/components/schemas/Application"
+                required:
+                  - application
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                districtIds:
+                  minItems: 3
+                  maxItems: 3
+                  type: array
+                  items:
+                    type: string
+                    minLength: 1
+                    maxLength: 12
+                needsGroundFloor:
+                  default: false
+                  type: boolean
+                needsScribe:
+                  default: false
+                  type: boolean
+              required:
+                - districtIds
+  /applications/me:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_applications_me
+      summary: GET /applications/me
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  applications:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Application"
+                required:
+                  - applications
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /payments/{paymentId}:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_payments_paymentId
+      summary: GET /payments/:paymentId
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  payment:
+                    $ref: "#/components/schemas/Payment"
+                required:
+                  - payment
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /simulator/payments/{paymentId}/checkout:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_simulator_payments_paymentId_checkout
+      summary: POST /simulator/payments/:paymentId/checkout
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "504":
+          description: Simulated checkout timed out after recording a charge
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                timeout:
+                  default: false
+                  type: boolean
+  /simulator/payments/{paymentId}/callback:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_simulator_payments_paymentId_callback
+      summary: POST /simulator/payments/:paymentId/callback
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                providerEventId:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                delaySeconds:
+                  default: 0
+                  type: integer
+                  minimum: 0
+                  maximum: 86400
+              required:
+                - providerEventId
+  /simulator/payments/{paymentId}/status-query:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_simulator_payments_paymentId_status_query
+      summary: POST /simulator/payments/:paymentId/status-query
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                gatewayStatus:
+                  type: string
+                  enum:
+                    - PENDING
+                    - FAILED
+                    - PAID
+              required:
+                - gatewayStatus
+  /payments/callback:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_payments_callback
+      summary: POST /payments/callback
+      description: Implemented by services/candidate-service/src/app.ts. Verify the x-gateway-signature HMAC of
+        JSON.stringify(body). Retry with the same providerEventId; PAID does not regress on later stale
+        observations.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - gatewaySignature: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                paymentId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                providerEventId:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                occurredAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+              required:
+                - paymentId
+                - providerEventId
+  /admit-cards/verify/{token}:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_admit_cards_verify_token
+      summary: GET /admit-cards/verify/:token
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security: []
+      parameters:
+        - name: token
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                  examCode: *a1
+                required:
+                  - valid
+                additionalProperties: true
+        "400":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                    const: false
+                required:
+                  - valid
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /admit-cards/me:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_admit_cards_me
+      summary: GET /admit-cards/me
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  admitCards:
+                    type: array
+                    items: &a2
+                      type: object
+                      properties:
+                        applicationId: &a3
+                          type: string
+                          format: uuid
+                        examId: *a1
+                        status: *a1
+                        cardVersion: &a4
+                          type: integer
+                        sha256:
+                          type:
+                            - string
+                            - "null"
+                        downloadUrl:
+                          type: string
+                          format: uri
+                          description: Signed URL valid for 60 seconds; only present for a READY card
+                      required:
+                        - applicationId
+                        - status
+                      additionalProperties: true
+                required:
+                  - admitCards
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /admit-cards/{applicationId}:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_admit_cards_applicationId
+      summary: GET /admit-cards/:applicationId
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema: *a2
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /results/me:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_results_me
+      summary: GET /results/me
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  results:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Result"
+                required:
+                  - results
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /results/{applicationId}:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_results_applicationId
+      summary: GET /results/:applicationId
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  result:
+                    $ref: "#/components/schemas/Result"
+                required:
+                  - result
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /results/{applicationId}/history:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_results_applicationId_history
+      summary: GET /results/:applicationId/history
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  revisions:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Result"
+                required:
+                  - revisions
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/admin/overview:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_internal_admin_overview
+      summary: GET /internal/admin/overview
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/admin/payments:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_internal_admin_payments
+      summary: GET /internal/admin/payments
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/simulators/department/receipts:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_internal_simulators_department_receipts
+      summary: GET /internal/simulators/department/receipts
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 200
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/results/projections/start:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_results_projections_start
+      summary: POST /internal/results/projections/start
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                eventId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                publicationId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                examId:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                scoringRunId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                publishedAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                totalCount:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                revision:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+                revisionReason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+              required:
+                - eventId
+                - publicationId
+                - examId
+                - scoringRunId
+                - publishedAt
+                - totalCount
+                - revision
+                - revisionReason
+  /internal/results/projections/{eventId}:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_internal_results_projections_eventId
+      summary: GET /internal/results/projections/:eventId
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/results/projections/{eventId}/page:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_results_projections_eventId_page
+      summary: POST /internal/results/projections/:eventId/page
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cursorBefore:
+                  anyOf:
+                    - type: string
+                      format: uuid
+                      pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                    - type: "null"
+                entries:
+                  minItems: 1
+                  maxItems: 500
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      applicationId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      candidateId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      rawMarks:
+                        type: number
+                      normalizedMarks:
+                        type: number
+                      meritRank:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                      correctCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      wrongCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      blankCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      droppedCount:
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      priorRawMarks:
+                        type:
+                          - number
+                          - "null"
+                      rawChange:
+                        type:
+                          - number
+                          - "null"
+                      normalizedChange:
+                        type:
+                          - number
+                          - "null"
+                      priorMeritRank:
+                        anyOf:
+                          - type: integer
+                            minimum: -9007199254740991
+                            maximum: 9007199254740991
+                          - type: "null"
+                      markChangeExplanation:
+                        type:
+                          - string
+                          - "null"
+                      answerKeyVersion:
+                        type: integer
+                        exclusiveMinimum: 0
+                        maximum: 9007199254740991
+                    required:
+                      - applicationId
+                      - candidateId
+                      - rawMarks
+                      - normalizedMarks
+                      - meritRank
+                      - correctCount
+                      - wrongCount
+                      - blankCount
+                      - droppedCount
+                      - priorRawMarks
+                      - rawChange
+                      - normalizedChange
+                      - priorMeritRank
+                      - markChangeExplanation
+                      - answerKeyVersion
+              required:
+                - cursorBefore
+                - entries
+  /internal/results/projections/{eventId}/complete:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_results_projections_eventId_complete
+      summary: POST /internal/results/projections/:eventId/complete
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/deliveries/due:
+    get:
+      tags:
+        - candidate-service
+      operationId: candidate_service_get_internal_deliveries_due
+      summary: GET /internal/deliveries/due
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/deliveries/{kind}/{deliveryId}/published:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_deliveries_kind_deliveryId_published
+      summary: POST /internal/deliveries/:kind/:deliveryId/published
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - sms
+              - whatsapp
+              - department
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+  /internal/deliveries/{kind}/{deliveryId}/claim:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_deliveries_kind_deliveryId_claim
+      summary: POST /internal/deliveries/:kind/:deliveryId/claim
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - sms
+              - whatsapp
+              - department
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/deliveries/{kind}/{deliveryId}/delivered:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_deliveries_kind_deliveryId_delivered
+      summary: POST /internal/deliveries/:kind/:deliveryId/delivered
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - sms
+              - whatsapp
+              - department
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/deliveries/{kind}/{deliveryId}/failed:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_deliveries_kind_deliveryId_failed
+      summary: POST /internal/deliveries/:kind/:deliveryId/failed
+      description: Implemented by services/candidate-service/src/app.ts.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - sms
+              - whatsapp
+              - department
+        - name: deliveryId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                message:
+                  type: string
+                  maxLength: 1000
+              required:
+                - workerId
+                - message
+  /internal/simulators/{channel}/deliver:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_simulators_channel_deliver
+      summary: POST /internal/simulators/:channel/deliver
+      description: Implemented by services/candidate-service/src/app.ts. Idempotent by dedupeKey plus content hash.
+        Conflicting reuse returns 409. x-simulator-failure=true injects HTTP 503. Department requests
+        authenticate the operator header only; no payload signature is implemented.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: channel
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - sms
+              - whatsapp
+        - name: x-simulator-failure
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: boolean
+                  duplicate:
+                    type: boolean
+                  receiptId: *a3
+                  rowCount: *a4
+                  provider: *a1
+                required:
+                  - accepted
+                  - duplicate
+                  - receiptId
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "503":
+          description: Dependency unavailable or injected simulator failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dedupeKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                recipient:
+                  type: string
+                  minLength: 1
+                  maxLength: 254
+                payload:
+                  type: object
+                  propertyNames:
+                    type: string
+                  additionalProperties: {}
+              required:
+                - dedupeKey
+                - recipient
+                - payload
+  /internal/simulators/department/results:
+    post:
+      tags:
+        - candidate-service
+      operationId: candidate_service_post_internal_simulators_department_results
+      summary: POST /internal/simulators/department/results
+      description: Implemented by services/candidate-service/src/app.ts. Idempotent by dedupeKey plus content hash.
+        Conflicting reuse returns 409. x-simulator-failure=true injects HTTP 503. Department requests
+        authenticate the operator header only; no payload signature is implemented.
+      servers:
+        - url: http://localhost:4101
+      security:
+        - operatorKey: []
+      parameters:
+        - name: x-simulator-failure
+          in: header
+          required: false
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accepted:
+                    type: boolean
+                  duplicate:
+                    type: boolean
+                  receiptId: *a3
+                  rowCount: *a4
+                  provider: *a1
+                required:
+                  - accepted
+                  - duplicate
+                  - receiptId
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "503":
+          description: Dependency unavailable or injected simulator failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                dedupeKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 200
+                examId:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                payload:
+                  type: object
+                  propertyNames:
+                    type: string
+                  additionalProperties: {}
+              required:
+                - dedupeKey
+                - examId
+                - payload
+  /ready:
+    get:
+      tags:
+        - candidate-service
+        - exam-service
+        - eligibility-service
+      operationId: candidate_service_get_ready
+      summary: GET /ready
+      description: Implemented by services/candidate-service/src/index.ts. Also implemented by
+        services/exam-service/src/app.ts. Also implemented by services/eligibility-service/src/index.ts.
+      servers:
+        - url: http://localhost:4101
+        - url: http://localhost:4102
+        - url: http://localhost:4103
+      security: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/candidate-service/src/index.ts
+  /internal/applicants/batch:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_applicants_batch
+      summary: POST /internal/applicants/batch
+      description: "Implemented by services/exam-service/src/app.ts. Fixture-only bypass: returns 403 unless
+        ALLOW_MANUAL_APPLICANT_IMPORT=true. Normal admission arrives through events."
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "202":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "403":
+          description: Operation disabled
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                applicants:
+                  minItems: 1
+                  maxItems: 5000
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      applicationId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      candidateId:
+                        type: string
+                        format: uuid
+                        pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                      fullName:
+                        type: string
+                        minLength: 2
+                        maxLength: 120
+                      dateOfBirth:
+                        type: string
+                        format: date
+                        pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))$
+                      photoObjectKey:
+                        type: string
+                        minLength: 1
+                        maxLength: 500
+                      photoVersion:
+                        default: 1
+                        type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      examCode:
+                        type: string
+                        minLength: 1
+                        maxLength: 40
+                      submittedAt:
+                        type: string
+                      districtPreferences:
+                        minItems: 3
+                        maxItems: 3
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 12
+                      needsGroundFloor:
+                        default: false
+                        type: boolean
+                      needsScribe:
+                        default: false
+                        type: boolean
+                      financiallyCleared:
+                        type: boolean
+                        const: true
+                    required:
+                      - applicationId
+                      - candidateId
+                      - fullName
+                      - photoObjectKey
+                      - examCode
+                      - submittedAt
+                      - districtPreferences
+                      - financiallyCleared
+              required:
+                - applicants
+  /allocations/run:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_allocations_run
+      summary: POST /allocations/run
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              default:
+                examCode: SRE-2026
+              type: object
+              properties:
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+              required:
+                - examCode
+  /admit-cards/generate:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_admit_cards_generate
+      summary: POST /admit-cards/generate
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "202":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+              required:
+                - examCode
+  /internal/admit-card/jobs/pending:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_admit_card_jobs_pending
+      summary: GET /internal/admit-card/jobs/pending
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+            default: 100
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+  /internal/admit-card/jobs/{jobId}/published:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_published
+      summary: POST /internal/admit-card/jobs/:jobId/published
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+  /internal/admit-card/jobs/{jobId}/claim:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_claim
+      summary: POST /internal/admit-card/jobs/:jobId/claim
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/admit-card/jobs/{jobId}/heartbeat:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_heartbeat
+      summary: POST /internal/admit-card/jobs/:jobId/heartbeat
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/admit-card/jobs/{jobId}/fail:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_fail
+      summary: POST /internal/admit-card/jobs/:jobId/fail
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                message:
+                  type: string
+                  maxLength: 1000
+              required:
+                - workerId
+                - message
+  /internal/admit-card/jobs/{jobId}/cards/{applicationId}/claim:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_cards_applicationId_claim
+      summary: POST /internal/admit-card/jobs/:jobId/cards/:applicationId/claim
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "503":
+          description: Dependency unavailable or injected simulator failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/admit-card/jobs/{jobId}/cards/{applicationId}/complete:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_cards_applicationId_complete
+      summary: POST /internal/admit-card/jobs/:jobId/cards/:applicationId/complete
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                sha256:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                objectKey:
+                  type: string
+                  minLength: 1
+                  maxLength: 500
+              required:
+                - workerId
+                - sha256
+                - objectKey
+  /internal/admit-card/jobs/{jobId}/cards/{applicationId}/fail:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_cards_applicationId_fail
+      summary: POST /internal/admit-card/jobs/:jobId/cards/:applicationId/fail
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                message:
+                  type: string
+                  maxLength: 1000
+              required:
+                - workerId
+                - message
+  /internal/admit-card/jobs/{jobId}/complete:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_admit_card_jobs_jobId_complete
+      summary: POST /internal/admit-card/jobs/:jobId/complete
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                workerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - workerId
+  /internal/admit-cards/{applicationId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_admit_cards_applicationId
+      summary: GET /internal/admit-cards/:applicationId
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+  /internal/admit-card/runs/{runId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_admit_card_runs_runId
+      summary: GET /internal/admit-card/runs/:runId
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+  /allocations/{runId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_allocations_runId
+      summary: GET /allocations/:runId
+      description: Implemented by services/exam-service/src/app.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/app.ts
+  /internal/scanning-hub/batches:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_scanning_hub_batches
+      summary: POST /internal/scanning-hub/batches
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scanHubId:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                batchId:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                expectedSheets:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+              required:
+                - scanHubId
+                - batchId
+                - examCode
+                - expectedSheets
+  /internal/scanning-hub/batches/{batchId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scanning_hub_batches_batchId
+      summary: GET /internal/scanning-hub/batches/:batchId
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: batchId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+  /internal/scanning-hub/uploads:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_scanning_hub_uploads
+      summary: POST /internal/scanning-hub/uploads
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scanHubId:
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                scanId:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                batchId:
+                  type: string
+                  minLength: 1
+                  maxLength: 120
+                batchIndex:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                batchSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 100000
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                qrToken:
+                  type: string
+                  minLength: 1
+                  maxLength: 2000
+                expectedSha256:
+                  type: string
+                  pattern: ^[a-f0-9]{64}$
+                expectedSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 52428800
+                chunkSize:
+                  type: integer
+                  minimum: 1
+                  maximum: 10485760
+                expectedParts:
+                  type: integer
+                  minimum: 1
+                  maximum: 64
+                contentType:
+                  type: string
+                responses:
+                  minItems: 150
+                  maxItems: 150
+                  type: array
+                  items:
+                    anyOf:
+                      - type: string
+                        minLength: 1
+                        maxLength: 12
+                      - type: "null"
+              required:
+                - scanHubId
+                - scanId
+                - batchId
+                - batchIndex
+                - batchSize
+                - examCode
+                - qrToken
+                - expectedSha256
+                - expectedSize
+                - chunkSize
+                - expectedParts
+                - contentType
+  /internal/scanning-hub/uploads/{uploadId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scanning_hub_uploads_uploadId
+      summary: GET /internal/scanning-hub/uploads/:uploadId
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+  /internal/scanning-hub/uploads/{uploadId}/chunks/{partNumber}:
+    put:
+      tags:
+        - exam-service
+      operationId: exam_service_put_internal_scanning_hub_uploads_uploadId_chunks_partNumber
+      summary: PUT /internal/scanning-hub/uploads/:uploadId/chunks/:partNumber
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: partNumber
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "413":
+          description: Operation failed
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+      requestBody:
+        required: true
+        description: Non-empty raw chunk; maximum 10 MiB. Length must match the registered part manifest.
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+  /internal/scanning-hub/uploads/{uploadId}/complete:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_scanning_hub_uploads_uploadId_complete
+      summary: POST /internal/scanning-hub/uploads/:uploadId/complete
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: uploadId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "202":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+  /internal/answer-sheets/reviews:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_answer_sheets_reviews
+      summary: GET /internal/answer-sheets/reviews
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: status
+          in: query
+          required: false
+          schema:
+            default: OPEN
+            type: string
+            enum:
+              - OPEN
+              - ACCEPTED
+              - REJECTED
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+  /internal/answer-sheets/reviews/{reviewId}/decision:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_answer_sheets_reviews_reviewId_decision
+      summary: POST /internal/answer-sheets/reviews/:reviewId/decision
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                decision:
+                  type: string
+                  enum:
+                    - ACCEPTED
+                    - REJECTED
+                reviewerId:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                applicationId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                notes:
+                  type: string
+                  maxLength: 1000
+                responses:
+                  minItems: 150
+                  maxItems: 150
+                  type: array
+                  items:
+                    anyOf:
+                      - type: string
+                        minLength: 1
+                        maxLength: 12
+                      - type: "null"
+              required:
+                - decision
+                - reviewerId
+  /internal/answer-sheets/{applicationId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_answer_sheets_applicationId
+      summary: GET /internal/answer-sheets/:applicationId
+      description: Implemented by services/exam-service/src/answerSheets.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/answerSheets.ts
+  /internal/answer-keys:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_answer_keys
+      summary: POST /internal/answer-keys
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                shiftId:
+                  default: "*"
+                  type: string
+                  minLength: 1
+                  maxLength: 60
+                revisionReason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+                createdBy:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                questions:
+                  minItems: 150
+                  maxItems: 150
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      acceptedAnswers:
+                        maxItems: 8
+                        type: array
+                        items:
+                          type: string
+                          minLength: 1
+                          maxLength: 12
+                      dropped:
+                        type: boolean
+                    required:
+                      - acceptedAnswers
+                      - dropped
+                changeReasons:
+                  default: []
+                  maxItems: 150
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      questionNumber:
+                        type: integer
+                        minimum: 1
+                        maximum: 150
+                      reason:
+                        type: string
+                        minLength: 1
+                        maxLength: 500
+                    required:
+                      - questionNumber
+                      - reason
+              required:
+                - examCode
+                - revisionReason
+                - createdBy
+                - questions
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_answer_keys
+      summary: GET /internal/answer-keys
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: examCode
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+        - name: includeQuestions
+          in: query
+          required: false
+          schema:
+            type: boolean
+            default: false
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/answer-keys/{keyId}/publish:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_answer_keys_keyId_publish
+      summary: POST /internal/answer-keys/:keyId/publish
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/answer-keys/{keyId}/finalize:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_answer_keys_keyId_finalize
+      summary: POST /internal/answer-keys/:keyId/finalize
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: keyId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                finalizedBy:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+              required:
+                - finalizedBy
+  /internal/scoring/runs:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_scoring_runs
+      summary: POST /internal/scoring/runs
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "202":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                examCode:
+                  type: string
+                  minLength: 1
+                  maxLength: 40
+                answerKeyVersion:
+                  type: integer
+                  exclusiveMinimum: 0
+                  maximum: 9007199254740991
+              required:
+                - examCode
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scoring_runs
+      summary: GET /internal/scoring/runs
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: examCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/scoring/runs/{runId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scoring_runs_runId
+      summary: GET /internal/scoring/runs/:runId
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/scoring/runs/{runId}/merit-list:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scoring_runs_runId_merit_list
+      summary: GET /internal/scoring/runs/:runId/merit-list
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: runId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 500
+        - name: offset
+          in: query
+          required: false
+          schema:
+            default: 0
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/scoring/results/{applicationId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_scoring_results_applicationId
+      summary: GET /internal/scoring/results/:applicationId
+      description: Implemented by services/exam-service/src/scoringApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: examCode
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/scoringApi.ts
+  /internal/results/publications:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_results_publications
+      summary: POST /internal/results/publications
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts. Requires current final shift
+        keys, complete scores/normalisation, no unresolved uploads/reviews and latest run. Revisions after the
+        first require revisionReason. Metadata is immutable per run. Activation can be late but never early or
+        partial.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "201":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                scoringRunId:
+                  type: string
+                  format: uuid
+                  pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+                scheduledAt:
+                  type: string
+                  format: date-time
+                  pattern: ^(?:(?:\d\d[2468][048]|\d\d[13579][26]|\d\d0[48]|[02468][048]00|[13579][26]00)-02-29|\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\d|30)|(?:02)-(?:0[1-9]|1\d|2[0-8])))T(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z))$
+                createdBy:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                revisionReason:
+                  type: string
+                  minLength: 1
+                  maxLength: 1000
+              required:
+                - scoringRunId
+                - scheduledAt
+                - createdBy
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_results_publications
+      summary: GET /internal/results/publications
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: examCode
+          in: query
+          required: false
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 40
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+  /internal/results/publications/process-due:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_results_publications_process_due
+      summary: POST /internal/results/publications/process-due
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters: []
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                limit:
+                  default: 100
+                  type: integer
+                  minimum: 1
+                  maximum: 500
+  /internal/results/outbox:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_results_outbox
+      summary: GET /internal/results/outbox
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 100
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+  /internal/results/outbox/{eventId}/ack:
+    post:
+      tags:
+        - exam-service
+      operationId: exam_service_post_internal_results_outbox_eventId_ack
+      summary: POST /internal/results/outbox/:eventId/ack
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: eventId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+  /internal/results/publications/{publicationId}:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_results_publications_publicationId
+      summary: GET /internal/results/publications/:publicationId
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: publicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+  /internal/results/publications/{publicationId}/results:
+    get:
+      tags:
+        - exam-service
+      operationId: exam_service_get_internal_results_publications_publicationId_results
+      summary: GET /internal/results/publications/:publicationId/results
+      description: Implemented by services/exam-service/src/resultPublicationApi.ts.
+      servers:
+        - url: http://localhost:4102
+      security:
+        - operatorKey: []
+      parameters:
+        - name: publicationId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+            format: uuid
+            pattern: ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$
+        - name: limit
+          in: query
+          required: false
+          schema:
+            default: 500
+            type: integer
+            minimum: 1
+            maximum: 1000
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/exam-service/src/resultPublicationApi.ts
+  /internal/eligibility/{applicationId}:
+    get:
+      tags:
+        - eligibility-service
+      operationId: eligibility_service_get_internal_eligibility_applicationId
+      summary: GET /internal/eligibility/:applicationId
+      description: Implemented by services/eligibility-service/src/index.ts.
+      servers:
+        - url: http://localhost:4103
+      security:
+        - operatorKey: []
+      parameters:
+        - name: applicationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Successful response; see response schema and workflow notes.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "400":
+          description: Malformed input or failed business validation
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "401":
+          description: Missing or invalid authentication
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "404":
+          description: Resource absent or not owned by caller
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "409":
+          description: Conflicting identity, state, cursor or lease
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        "500":
+          description: Unexpected server/dependency failure
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+      x-source: services/eligibility-service/src/index.ts
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    operatorKey:
+      type: apiKey
+      in: header
+      name: x-exam-operator-key
+    gatewaySignature:
+      type: apiKey
+      in: header
+      name: x-gateway-signature
+      description: Hex HMAC-SHA256 of JSON.stringify(parsed request body) using GATEWAY_WEBHOOK_SECRET. This is the
+        simulator callback contract, not a signature over original HTTP bytes.
+  schemas:
+    Candidate:
+      type: object
+      properties:
+        id: *a3
+        name: *a1
+        email:
+          type: string
+          format: email
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - name
+        - email
+      additionalProperties: true
+    Result:
+      type: object
+      properties:
+        id: *a3
+        applicationId: *a3
+        candidateId: *a3
+        examId: *a1
+        scoringRunId: *a3
+        publicationId: *a3
+        revision: *a4
+        revisionReason: *a1
+        answerKeyVersion: *a4
+        rawMarks: &a5
+          type: string
+          description: Prisma Decimal serialized as a JSON string
+        normalizedMarks: *a5
+        meritRank: *a4
+        correctCount: *a4
+        wrongCount: *a4
+        blankCount: *a4
+        droppedCount: *a4
+        markChangeExplanation:
+          type:
+            - string
+            - "null"
+        publishedAt:
+          type: string
+          format: date-time
+      required:
+        - applicationId
+        - candidateId
+        - examId
+        - revision
+        - revisionReason
+        - rawMarks
+        - normalizedMarks
+        - meritRank
+      additionalProperties: true
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+        applicationId:
+          type: string
+        amountPaise:
+          type: integer
+        status:
+          type: string
+          enum:
+            - PENDING
+            - PAID
+            - FAILED
+        waiverStatus:
+          type: string
+          enum: &a6
+            - NONE
+            - REQUESTED
+            - APPROVED
+            - REJECTED
+        idempotencyKey:
+          type: string
+        paidAt:
+          anyOf:
+            - type: string
+              format: date-time
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        gatewayCharge:
+          anyOf:
+            - $ref: "#/components/schemas/GatewayCharge"
+            - type: "null"
+      additionalProperties: true
+    GatewayCharge:
+      type: object
+      properties:
+        id:
+          type: string
+        paymentId:
+          type: string
+        providerRef:
+          type: string
+        idempotencyKey:
+          type: string
+        amountPaise:
+          type: integer
+        status:
+          type: string
+          enum:
+            - SUCCEEDED
+            - FAILED
+        chargedAt:
+          type: string
+          format: date-time
+      additionalProperties: true
+    Application:
+      type: object
+      properties:
+        id:
+          type: string
+        candidateId:
+          type: string
+        examId:
+          type: string
+        status:
+          type: string
+        waiverStatus:
+          type: string
+          enum: *a6
+        needsGroundFloor:
+          type: boolean
+        needsScribe:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        payment:
+          $ref: "#/components/schemas/Payment"
+        preferences:
+          type: array
+          items:
+            type: object
+            properties:
+              districtId: *a1
+              rank: *a4
+              district:
+                type: object
+                properties:
+                  id: *a1
+                  name: *a1
+                additionalProperties: true
+            additionalProperties: true
+      additionalProperties: true

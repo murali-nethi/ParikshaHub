@@ -1,0 +1,22 @@
+{
+  "startedAt": "2026-12-06T14:04:34.450Z",
+  "status": "passed",
+  "checks": [
+    {
+      "name": "Mandatory live scenarios 1,2,4,7,10",
+      "status": "passed",
+      "elapsedMs": 131685
+    },
+    {
+      "name": "Publication, notifications and re-scoring",
+      "status": "passed",
+      "elapsedMs": 58522
+    },
+    {
+      "name": "Randomized action sequences and result lookup load",
+      "status": "passed",
+      "elapsedMs": 55309
+    }
+  ],
+  "completedAt": "2026-12-06T14:08:39.968Z"
+}

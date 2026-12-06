@@ -1,0 +1,454 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model EventInbox {
+  eventId String @id @db.Uuid
+  payloadHash String @db.Char(64)
+  eventType String @db.VarChar(100)
+  correlationId String @db.Uuid
+  processedAt DateTime @default(now())
+  @@index([correlationId])
+}
+
+model District {
+  id       String   @id @db.VarChar(12)
+  name     String   @db.VarChar(100)
+  centres  Centre[]
+  applicants ApplicantPreference[]
+}
+
+model ExamShift {
+  id         String   @id @db.VarChar(60)
+  examCode   String   @db.VarChar(40)
+  dayNumber  Int
+  shiftNumber Int
+  centres    CentreShift[]
+  scores     ScoreResult[]
+  @@unique([examCode, dayNumber, shiftNumber])
+}
+
+model Centre {
+  id         String        @id @default(uuid()) @db.Uuid
+  code       String        @unique @db.VarChar(24)
+  name       String        @db.VarChar(120)
+  districtId String        @db.VarChar(12)
+  active     Boolean       @default(true)
+  district   District      @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  shifts     CentreShift[]
+  @@index([districtId, code])
+}
+
+model CentreShift {
+  id                     String          @id @default(uuid()) @db.Uuid
+  centreId               String          @db.Uuid
+  shiftId                String          @db.VarChar(60)
+  totalSeats             Int
+  groundFloorSeats       Int             @default(0)
+  scribeSeats            Int             @default(0)
+  sharedAccessibleSeats  Int             @default(0)
+  centre                  Centre          @relation(fields: [centreId], references: [id], onDelete: Restrict)
+  shift                   ExamShift       @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  assignments             SeatAssignment[]
+  @@unique([centreId, shiftId])
+  @@index([shiftId, centreId])
+}
+
+model Applicant {
+  id                 String                @id @default(uuid()) @db.Uuid
+  applicationId      String                @unique @db.Uuid
+  examCode           String                @db.VarChar(40)
+  submittedAt        DateTime
+  needsGroundFloor   Boolean               @default(false)
+  needsScribe        Boolean               @default(false)
+  candidateId        String                @db.Uuid
+  fullName            String                @db.VarChar(120)
+  photoObjectKey      String?               @db.VarChar(500)
+  photoVersion        Int                   @default(0)
+  dateOfBirth         DateTime?
+  preferences        ApplicantPreference[]
+  assignments        SeatAssignment[]
+  admitCard          AdmitCard?
+  answerSheet        AnswerSheet?
+  scores             ScoreResult[]
+  @@index([examCode, submittedAt, applicationId])
+}
+
+model ApplicantPreference {
+  id            String    @id @default(uuid()) @db.Uuid
+  applicantId   String    @db.Uuid
+  districtId    String    @db.VarChar(12)
+  rank          Int
+  applicant     Applicant @relation(fields: [applicantId], references: [id], onDelete: Cascade)
+  district      District  @relation(fields: [districtId], references: [id], onDelete: Restrict)
+  @@unique([applicantId, rank])
+  @@unique([applicantId, districtId])
+  @@index([districtId, rank])
+}
+
+model SeatAssignment {
+  id                    String      @id @default(uuid()) @db.Uuid
+  examCode              String      @db.VarChar(40)
+  applicationId         String      @db.Uuid
+  centreShiftId         String      @db.Uuid
+  seatNumber            Int
+  preferenceRank        Int
+  accessibilityCategory String      @db.VarChar(20)
+  assignedAt            DateTime    @default(now())
+  applicant             Applicant   @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
+  centreShift           CentreShift @relation(fields: [centreShiftId], references: [id], onDelete: Restrict)
+  @@unique([examCode, applicationId])
+  @@unique([centreShiftId, seatNumber])
+  @@index([examCode, centreShiftId])
+}
+
+model AllocationRun {
+  id                String   @id @default(uuid()) @db.Uuid
+  examCode          String   @db.VarChar(40)
+  algorithmVersion  String   @db.VarChar(40)
+  inputHash         String   @db.Char(64)
+  outputHash        String   @db.Char(64)
+  eligibleCount     Int
+  assignedCount     Int
+  unassignedCount   Int
+  startedAt         DateTime @default(now())
+  completedAt       DateTime @default(now())
+  @@index([examCode, startedAt])
+}
+
+enum AdmitCardStatus {
+  PENDING
+  PROCESSING
+  READY
+  FAILED
+  INVALID
+}
+
+enum AdmitCardJobStatus {
+  PENDING
+  PUBLISHED
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+model AdmitCard {
+  id             String          @id @default(uuid()) @db.Uuid
+  applicationId  String          @unique @db.Uuid
+  examCode       String          @db.VarChar(40)
+  cardVersion    Int             @default(1)
+  photoVersion   Int             @default(0)
+  status         AdmitCardStatus @default(PENDING)
+  objectKey      String?         @db.VarChar(500)
+  sha256         String?         @db.Char(64)
+  attemptCount   Int             @default(0)
+  workerId       String?         @db.VarChar(100)
+  leaseExpiresAt DateTime?
+  lastError      String?         @db.VarChar(1000)
+  generatedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  applicant      Applicant       @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
+  @@index([examCode, status, createdAt])
+}
+
+model AdmitCardGenerationRun {
+  id          String                @id @default(uuid()) @db.Uuid
+  examCode    String                @db.VarChar(40)
+  status      AdmitCardJobStatus    @default(PENDING)
+  totalCards  Int
+  totalJobs   Int                   @default(0)
+  createdAt   DateTime              @default(now())
+  completedAt DateTime?
+  jobs        AdmitCardBatchJob[]
+  @@index([examCode, createdAt])
+}
+
+model AdmitCardBatchJob {
+  id             String              @id @default(uuid()) @db.Uuid
+  runId          String              @db.Uuid
+  sequence       Int
+  applicationIds String[]            @db.Uuid
+  status         AdmitCardJobStatus  @default(PENDING)
+  attempts       Int                 @default(0)
+  workerId       String?             @db.VarChar(100)
+  leaseExpiresAt DateTime?
+  publishedAt    DateTime?
+  startedAt      DateTime?
+  completedAt    DateTime?
+  lastError      String?             @db.VarChar(1000)
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  run            AdmitCardGenerationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+  @@unique([runId, sequence])
+  @@index([status, createdAt])
+}
+
+enum AnswerSheetUploadStatus {
+  UPLOADING
+  FINALIZING
+  INGESTED
+  DUPLICATE
+  REVIEW
+  FAILED
+}
+
+enum AnswerSheetBatchStatus {
+  RECEIVING
+  COMPLETED
+  REVIEW
+}
+
+enum AnswerSheetStatus {
+  INGESTED
+  ACCEPTED
+  REJECTED
+}
+
+enum AnswerSheetReviewStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+}
+
+model AnswerSheetUpload {
+  id                     String                  @id @default(uuid()) @db.Uuid
+  scanHubId              String                  @db.VarChar(60)
+  scanId                 String                  @db.VarChar(120)
+  batchId                String?                 @db.VarChar(120)
+  batchIndex             Int?
+  batchSize              Int?
+  examCode               String                  @db.VarChar(40)
+  applicationId          String?                 @db.Uuid
+  cardVersion            Int?
+  expectedSha256         String                  @db.Char(64)
+  actualSha256           String?                 @db.Char(64)
+  expectedSize           Int
+  receivedSize           Int?
+  chunkSize              Int
+  expectedParts          Int
+  contentType            String                  @db.VarChar(100)
+  responses              Json?
+  verificationError      String?                 @db.VarChar(500)
+  status                 AnswerSheetUploadStatus @default(UPLOADING)
+  finalizeLeaseExpiresAt DateTime?
+  objectKey              String?                 @db.VarChar(500)
+  lastError              String?                 @db.VarChar(1000)
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  chunks                 AnswerSheetChunk[]
+  batch                  AnswerSheetBatch?      @relation(fields: [batchId], references: [batchId], onDelete: Restrict)
+  answerSheet            AnswerSheet?
+  review                 AnswerSheetReview?
+  @@unique([scanHubId, scanId])
+  @@unique([batchId, batchIndex])
+  @@index([status, createdAt])
+  @@index([applicationId, status])
+}
+
+model AnswerSheetBatch {
+  id             String                 @id @default(uuid()) @db.Uuid
+  batchId        String                 @unique @db.VarChar(120)
+  scanHubId      String                 @db.VarChar(60)
+  examCode       String                 @db.VarChar(40)
+  expectedSheets Int
+  status         AnswerSheetBatchStatus @default(RECEIVING)
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  uploads        AnswerSheetUpload[]
+  @@index([examCode, status, createdAt])
+}
+
+model AnswerSheetChunk {
+  id          String            @id @default(uuid()) @db.Uuid
+  uploadId    String            @db.Uuid
+  partNumber  Int
+  sha256      String            @db.Char(64)
+  sizeBytes   Int
+  objectKey   String            @db.VarChar(500)
+  createdAt   DateTime          @default(now())
+  upload      AnswerSheetUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  @@unique([uploadId, partNumber])
+  @@index([uploadId, partNumber])
+}
+
+model AnswerSheet {
+  id             String          @id @default(uuid()) @db.Uuid
+  applicationId  String          @unique @db.Uuid
+  uploadId       String          @unique @db.Uuid
+  examCode       String          @db.VarChar(40)
+  cardVersion    Int
+  sha256         String          @db.Char(64)
+  sizeBytes      Int
+  objectKey      String          @db.VarChar(500)
+  status         AnswerSheetStatus @default(INGESTED)
+  responses      Json?
+  scannedAt      DateTime        @default(now())
+  createdAt      DateTime        @default(now())
+  applicant      Applicant       @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
+  upload         AnswerSheetUpload @relation(fields: [uploadId], references: [id], onDelete: Restrict)
+  reviews        AnswerSheetReview[]
+  scores         ScoreResult[]
+  @@index([examCode, status, scannedAt])
+}
+
+model AnswerSheetReview {
+  id             String                   @id @default(uuid()) @db.Uuid
+  uploadId       String                   @unique @db.Uuid
+  answerSheetId  String?                  @db.Uuid
+  applicationId  String?                  @db.Uuid
+  reason         String                   @db.VarChar(500)
+  status         AnswerSheetReviewStatus  @default(OPEN)
+  notes          String?                  @db.VarChar(1000)
+  reviewedBy     String?                  @db.VarChar(100)
+  createdAt      DateTime                 @default(now())
+  reviewedAt     DateTime?
+  upload         AnswerSheetUpload        @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+  answerSheet    AnswerSheet?             @relation(fields: [answerSheetId], references: [id], onDelete: Restrict)
+  @@index([status, createdAt])
+}
+
+enum AnswerKeyStatus {
+  DRAFT
+  PUBLISHED
+  RETIRED
+}
+
+enum ScoringRunStatus {
+  PENDING
+  PUBLISHED
+  PROCESSING
+  FINALIZING
+  COMPLETED
+  FAILED
+}
+
+model AnswerKeyVersion {
+  id             String          @id @default(uuid()) @db.Uuid
+  examCode       String          @db.VarChar(40)
+  shiftId        String          @default("*") @db.VarChar(60)
+  isFinal        Boolean         @default(false)
+  finalizedAt    DateTime?
+  finalizedBy    String?         @db.VarChar(100)
+  version        Int
+  status         AnswerKeyStatus @default(DRAFT)
+  questions      Json
+  changes        Json
+  revisionReason String          @db.VarChar(1000)
+  createdBy      String          @db.VarChar(100)
+  publishedAt    DateTime?
+  createdAt      DateTime        @default(now())
+  scoringRuns    ScoringRun[]
+  scoreResults   ScoreResult[]
+  @@unique([examCode, shiftId, version])
+  @@index([examCode, status, version])
+}
+
+model ScoringRun {
+  id                  String           @id @default(uuid()) @db.Uuid
+  examCode            String           @db.VarChar(40)
+  keyVersionId        String           @db.Uuid
+  keyManifest         Json?
+  normalization       Json?
+  normalizationVersion String @default("zscore-population-v1") @db.VarChar(60)
+  previousRunId       String?          @db.Uuid
+  status              ScoringRunStatus @default(PENDING)
+  totalSheets         Int
+  processedSheets     Int              @default(0)
+  lastApplicationId   String?          @db.Uuid
+  workerId            String?          @db.VarChar(100)
+  leaseExpiresAt      DateTime?
+  attempts            Int              @default(0)
+  lastError           String?          @db.VarChar(1000)
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  completedAt         DateTime?
+  keyVersion          AnswerKeyVersion @relation(fields: [keyVersionId], references: [id], onDelete: Restrict)
+  previousRun         ScoringRun?      @relation("ScoringRunRevisions", fields: [previousRunId], references: [id], onDelete: Restrict)
+  revisions           ScoringRun[]     @relation("ScoringRunRevisions")
+  results             ScoreResult[]
+  publication         ResultPublication?
+  @@index([examCode, status, createdAt])
+  @@index([previousRunId])
+}
+
+model ScoreResult {
+  id                    String           @id @default(uuid()) @db.Uuid
+  scoringRunId          String           @db.Uuid
+  applicationId         String           @db.Uuid
+  answerSheetId          String           @db.Uuid
+  keyVersionId          String           @db.Uuid
+  examCode              String           @db.VarChar(40)
+  shiftId               String           @db.VarChar(60)
+  dateOfBirth           DateTime?
+  rawMarks              Decimal          @db.Decimal(8, 2)
+  normalizedMarks       Decimal?         @db.Decimal(8, 2)
+  shiftMean             Decimal?         @db.Decimal(8, 4)
+  shiftStdDev           Decimal?         @db.Decimal(8, 4)
+  overallMean           Decimal?         @db.Decimal(8, 4)
+  overallStdDev         Decimal?         @db.Decimal(8, 4)
+  correctCount          Int
+  wrongCount            Int
+  blankCount            Int
+  droppedCount          Int
+  meritRank             Int?
+  priorRawMarks         Decimal?         @db.Decimal(8, 2)
+  priorNormalizedMarks  Decimal?         @db.Decimal(8, 2)
+  priorMeritRank        Int?
+  rawChange             Decimal?         @db.Decimal(8, 2)
+  normalizedChange      Decimal?         @db.Decimal(8, 2)
+  questionChanges       Json
+  markChangeExplanation String?          @db.VarChar(2000)
+  createdAt             DateTime         @default(now())
+  scoringRun            ScoringRun       @relation(fields: [scoringRunId], references: [id], onDelete: Cascade)
+  applicant             Applicant        @relation(fields: [applicationId], references: [applicationId], onDelete: Restrict)
+  answerSheet           AnswerSheet      @relation(fields: [answerSheetId], references: [id], onDelete: Restrict)
+  keyVersion            AnswerKeyVersion @relation(fields: [keyVersionId], references: [id], onDelete: Restrict)
+  shift                 ExamShift        @relation(fields: [shiftId], references: [id], onDelete: Restrict)
+  @@unique([scoringRunId, applicationId])
+  @@index([scoringRunId, meritRank])
+  @@index([examCode, applicationId, createdAt])
+  @@index([answerSheetId])
+}
+
+enum ResultPublicationStatus {
+  SCHEDULED
+  PUBLISHED
+  FAILED
+}
+
+model ResultPublication {
+  id              String                  @id @default(uuid()) @db.Uuid
+  examCode        String                  @db.VarChar(40)
+  revision        Int
+  revisionReason  String                  @db.VarChar(1000)
+  failureReason   String?                 @db.VarChar(1000)
+  scoringRunId    String                  @unique @db.Uuid
+  scheduledAt     DateTime
+  publishedAt     DateTime?
+  status          ResultPublicationStatus @default(SCHEDULED)
+  createdBy       String                  @db.VarChar(100)
+  createdAt       DateTime                @default(now())
+  updatedAt       DateTime                @updatedAt
+  scoringRun      ScoringRun              @relation(fields: [scoringRunId], references: [id], onDelete: Restrict)
+  events          ResultEventOutbox[]
+  @@index([status, scheduledAt])
+  @@unique([examCode, revision])
+}
+
+model ResultEventOutbox {
+  id             String            @id @default(uuid()) @db.Uuid
+  publicationId  String            @db.Uuid
+  eventType      String            @db.VarChar(100)
+  payload        Json
+  createdAt      DateTime          @default(now())
+  publishedAt    DateTime?
+  publication    ResultPublication @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  @@unique([publicationId, eventType])
+  @@index([publishedAt, createdAt])
+}

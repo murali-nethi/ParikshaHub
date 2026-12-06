@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+
+**/generated/
+*.log
+*.tsbuildinfo
+*.dump
+*.sql.gz
+*.pem
+*.key
+.DS_Store
+tmp/
+output/

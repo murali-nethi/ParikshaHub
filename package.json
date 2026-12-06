@@ -1,0 +1,55 @@
+{
+  "name": "parikshahub",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "packages/*",
+    "apps/*",
+    "services/*",
+    "workers/*"
+  ],
+  "scripts": {
+    "prebuild": "npm --workspace @parikshahub/events run build",
+    "pretypecheck": "npm --workspace @parikshahub/events run build",
+    "dev:eligibility": "npm --workspace @parikshahub/eligibility-service run dev",
+    "setup:events": "npm --workspace @parikshahub/events run build && node scripts/setup-events.mjs",
+    "test:architecture": "npm --workspace @parikshahub/events run build && node scripts/test-architecture.mjs",
+    "pretest:mandatory": "npm --workspace @parikshahub/events run build",
+    "test:mandatory": "node scripts/test-mandatory.mjs",
+    "dev:web": "npm --workspace @parikshahub/web run dev",
+    "dev:gateway": "npm --workspace @parikshahub/api-gateway run dev",
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:candidate": "npm --workspace @parikshahub/candidate-service run dev",
+    "dev:exam": "npm --workspace @parikshahub/exam-service run dev",
+    "dev:documents": "npm --workspace @parikshahub/documents-worker run dev",
+    "dev:scoring": "npm --workspace @parikshahub/scoring-worker run dev",
+    "dev:notifications": "npm --workspace @parikshahub/notifications-worker run dev",
+    "db:migrate:exam": "npm --workspace @parikshahub/exam-service run db:migrate",
+    "db:seed:exam": "npm --workspace @parikshahub/exam-service run db:seed",
+    "test:exam": "npm --workspace @parikshahub/exam-service run test",
+    "simulate:scan": "npm --workspace @parikshahub/exam-service run simulate:scan --",
+    "test:scenario7": "npm --workspace @parikshahub/exam-service run test:scenario7",
+    "test:scenario10": "npm --workspace @parikshahub/exam-service run test:scenario10",
+    "test:properties": "npm --workspace @parikshahub/exam-service run test:properties",
+    "test:phase7": "npm --workspace @parikshahub/notifications-worker run test:phase7",
+    "test:documents": "npm --workspace @parikshahub/documents-worker run test",
+    "test:scenarios": "node scripts/run-scenarios.mjs",
+    "test:publication": "npm --workspace @parikshahub/events run build && node scripts/test-architecture.mjs --publication",
+    "test:verification": "npm --workspace @parikshahub/events run build && node scripts/test-architecture.mjs --verification",
+    "test:step9": "npm --workspace @parikshahub/events run build && node scripts/run-step9.mjs",
+    "setup:local": "node scripts/local.mjs setup",
+    "dev:local": "node scripts/local.mjs start",
+    "docs:generate": "node scripts/generate-openapi.mjs",
+    "docs:check": "node scripts/check-docs.mjs"
+  },
+  "overrides": {
+    "effect": "^3.22.1"
+  },
+  "devDependencies": {
+    "@apidevtools/swagger-parser": "^13.0.0",
+    "effect": "^3.22.1",
+    "typescript-api": "npm:typescript@^5.9.3",
+    "yaml": "^2.9.1"
+  }
+}

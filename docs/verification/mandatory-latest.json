@@ -1,0 +1,34 @@
+{
+  "startedAt": "2026-12-06T14:04:34.861Z",
+  "namespace": "parikshahub_mandatory_c0697fa5aeb7",
+  "scenarios": [
+    {
+      "scenario": 1,
+      "status": "passed",
+      "elapsedMs": 12197
+    },
+    {
+      "scenario": 2,
+      "status": "passed",
+      "elapsedMs": 29338,
+      "persistedApplicants": 2000
+    },
+    {
+      "scenario": 4,
+      "status": "passed",
+      "elapsedMs": 52135
+    },
+    {
+      "scenario": 7,
+      "status": "passed",
+      "elapsedMs": 12138
+    },
+    {
+      "scenario": 10,
+      "status": "passed",
+      "elapsedMs": 17529
+    }
+  ],
+  "scope": "isolated database/HTTP/broker/object-store fixtures; allocation includes persisted cohort selected by --applicants and a separate 900000-applicant in-memory benchmark; worker-kill case uses 104 PDFs",
+  "completedAt": "2026-12-06T14:06:45.884Z"
+}

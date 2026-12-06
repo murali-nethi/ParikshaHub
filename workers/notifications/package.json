@@ -1,0 +1,23 @@
+{
+  "name": "@parikshahub/notifications-worker",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsx --test tests/*.test.ts",
+    "test:phase7": "tsx --test tests/phase7.test.ts"
+  },
+  "dependencies": {
+    "amqplib": "^2.4.3",
+    "dotenv": "^18.0.10"
+  },
+  "devDependencies": {
+    "@types/amqplib": "^0.10.8",
+    "@types/node": "latest",
+    "tsx": "latest",
+    "typescript": "latest"
+  }
+}
